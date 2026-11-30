@@ -1,0 +1,4 @@
+# Only the web dashboard needs extra packages.
+# The TCP/UDP networking uses Python's built-in "socket" library.
+fastapi==0.128.8
+uvicorn[standard]==0.39.0

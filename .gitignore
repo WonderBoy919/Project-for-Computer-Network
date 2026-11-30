@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Files received by the server during testing
+received_files/
+
+# macOS
+.DS_Store
