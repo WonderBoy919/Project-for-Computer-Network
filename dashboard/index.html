@@ -1,1 +1,110 @@
-<h1>NetPulse</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetPulse</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- Chart.js draws the graphs (loaded from a CDN, needs internet once) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>NetPulse</h1>
+      <p class="subtitle">TCP vs UDP, live</p>
+    </div>
+    <div class="header-right">
+      <span id="ws-status" class="badge badge-off">● Connecting…</span>
+      <code id="connect-hint"></code>
+    </div>
+  </header>
+
+  <main>
+    <!-- Bad network simulator controls -->
+    <section class="card sim" id="sim-card">
+      <div class="sim-title">
+        <h2>Simulate bad network</h2>
+        <label class="switch">
+          <input type="checkbox" id="sim-enabled">
+          <span>Off</span>
+        </label>
+      </div>
+      <div class="sim-controls">
+        <label>Packet drop rate: <strong id="drop-value">20%</strong>
+          <input type="range" id="drop-rate" min="0" max="50" step="5" value="20">
+        </label>
+        <label>Extra random delay: up to <strong id="delay-value">200 ms</strong>
+          <input type="range" id="max-delay" min="0" max="1000" step="50" value="200">
+        </label>
+      </div>
+      <p class="sim-counters">
+        UDP packets dropped: <strong id="udp-dropped">0</strong> (gone forever)
+        &nbsp;·&nbsp;
+        TCP retransmissions: <strong id="tcp-retransmits">0</strong> (resent, arrived late)
+      </p>
+    </section>
+
+    <!-- Headline numbers -->
+    <section class="tiles">
+      <div class="tile"><span class="tile-label">Online clients</span><span class="tile-value" id="t-online">0</span></div>
+      <div class="tile"><span class="tile-label">UDP bytes in / out</span><span class="tile-value" id="t-udp-bytes">0 / 0</span></div>
+      <div class="tile"><span class="tile-label">TCP bytes in / out</span><span class="tile-value" id="t-tcp-bytes">0 / 0</span></div>
+      <div class="tile"><span class="tile-label">Chat messages</span><span class="tile-value" id="t-chat">0</span></div>
+      <div class="tile"><span class="tile-label">Files received</span><span class="tile-value" id="t-files">0</span></div>
+    </section>
+
+    <!-- Graphs -->
+    <section class="charts">
+      <div class="card">
+        <h2>Latency (round-trip time, ms)</h2>
+        <p class="chart-note">Average of all online clients, last 60 seconds</p>
+        <div class="chart-box"><canvas id="latency-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Packet loss (%)</h2>
+        <p class="chart-note">Missing sequence numbers in the last 30 heartbeats</p>
+        <div class="chart-box"><canvas id="loss-chart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Clients table -->
+    <section class="card">
+      <h2>Connected clients</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2">Client</th><th rowspan="2">Status</th>
+              <th colspan="4" class="udp-head">UDP</th>
+              <th colspan="4" class="tcp-head">TCP</th>
+              <th rowspan="2">Chat</th><th rowspan="2">Files</th>
+            </tr>
+            <tr>
+              <th>Latency</th><th>Jitter</th><th>Loss</th><th>Out of order</th>
+              <th>Latency</th><th>Jitter</th><th>Loss</th><th>Out of order</th>
+            </tr>
+          </thead>
+          <tbody id="clients-body">
+            <tr><td colspan="12" class="empty">No clients yet. Start one with <code>python -m client.client --name alice</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Chat + files (TCP) -->
+    <section class="two-col">
+      <div class="card">
+        <h2>Chat (over TCP)</h2>
+        <ul id="chat-log" class="log"><li class="empty">No messages yet</li></ul>
+      </div>
+      <div class="card">
+        <h2>File transfers (over TCP)</h2>
+        <ul id="file-log" class="log"><li class="empty">No files yet. In a client type <code>/send file.txt</code></li></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
