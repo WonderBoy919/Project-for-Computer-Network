@@ -45,7 +45,7 @@ class Connection:
         self.write_lock = threading.Lock()
 
 
-def run_tcp_server(stats, host="0.0.0.0", port=9998):
+def run_tcp_server(stats, sim, host="0.0.0.0", port=9998):
     """Accept TCP clients forever. Runs in its own thread."""
     # SOCK_STREAM = stream socket = TCP.
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -59,7 +59,7 @@ def run_tcp_server(stats, host="0.0.0.0", port=9998):
         # and gives us a NEW socket just for talking to that client.
         sock, address = server.accept()
         # One thread per client, so a slow client never blocks the others.
-        threading.Thread(target=handle_client, args=(stats, sock, address),
+        threading.Thread(target=handle_client, args=(stats, sim, sock, address),
                          daemon=True).start()
 
 
@@ -73,7 +73,7 @@ def send_json(stats, name, conn, message):
             stats.clients[name].tcp.bytes_sent += len(data)
 
 
-def handle_client(stats, sock, address):
+def handle_client(stats, sim, sock, address):
     """Talk to one TCP client until it disconnects."""
     # makefile() wraps the socket so we can read it line by line,
     # and also read an exact number of bytes for files.
@@ -101,6 +101,15 @@ def handle_client(stats, sock, address):
             if not line:
                 break   # empty read = the client closed the connection
             message = json.loads(line.decode("utf-8"))
+
+            # "Simulate bad network": TCP never loses data, it resends it,
+            # so a "drop" just means this message arrives late. We wait
+            # right here, so every later message from this client waits
+            # too - that is TCP's head-of-line blocking (order is kept).
+            delay = sim.tcp_packet()
+            if delay > 0:
+                time.sleep(delay)
+
             handle_message(stats, name, conn, reader, message, len(line))
 
     except (ConnectionError, ValueError, KeyError, OSError):

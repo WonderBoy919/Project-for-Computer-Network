@@ -8,6 +8,7 @@ Run it from the project folder with:
 import threading
 import time
 
+from server.network_sim import NetworkSimulator
 from server.stats import Stats
 from server.tcp_channel import run_tcp_server
 from server.udp_monitor import run_udp_server
@@ -18,12 +19,13 @@ TCP_PORT = 9998
 
 def main():
     stats = Stats()
+    sim = NetworkSimulator()
 
     # The UDP server runs in a background thread so the main thread is free.
     # daemon=True means the thread stops automatically when we press Ctrl+C.
-    threading.Thread(target=run_udp_server, args=(stats, "0.0.0.0", UDP_PORT),
+    threading.Thread(target=run_udp_server, args=(stats, sim, "0.0.0.0", UDP_PORT),
                      daemon=True).start()
-    threading.Thread(target=run_tcp_server, args=(stats, "0.0.0.0", TCP_PORT),
+    threading.Thread(target=run_tcp_server, args=(stats, sim, "0.0.0.0", TCP_PORT),
                      daemon=True).start()
 
     # Temporary: print stats every 2 seconds (the dashboard replaces this).

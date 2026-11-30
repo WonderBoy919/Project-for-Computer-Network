@@ -21,9 +21,10 @@ How the heartbeat works:
 
 import json
 import socket
+import threading
 
 
-def run_udp_server(stats, host="0.0.0.0", port=9999):
+def run_udp_server(stats, sim, host="0.0.0.0", port=9999):
     """Receive heartbeats forever. Runs in its own thread."""
     # SOCK_DGRAM = datagram socket = UDP.
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -36,7 +37,18 @@ def run_udp_server(stats, host="0.0.0.0", port=9999):
         # Note there is no accept() and no connection - any client can
         # just send packets to this port.
         data, address = sock.recvfrom(2048)
-        handle_packet(sock, stats, data, address)
+
+        # "Simulate bad network": maybe throw the packet away, maybe delay it.
+        dropped, delay = sim.udp_packet()
+        if dropped:
+            continue   # lost forever - UDP has no way to get it back
+        if delay > 0:
+            # Handle it later in a timer thread. Packets are delayed by
+            # different amounts, so they can now arrive OUT OF ORDER.
+            threading.Timer(delay, handle_packet,
+                            args=(sock, stats, data, address)).start()
+        else:
+            handle_packet(sock, stats, data, address)
 
 
 def handle_packet(sock, stats, data, address):
