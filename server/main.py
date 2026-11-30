@@ -9,9 +9,11 @@ import threading
 import time
 
 from server.stats import Stats
+from server.tcp_channel import run_tcp_server
 from server.udp_monitor import run_udp_server
 
 UDP_PORT = 9999
+TCP_PORT = 9998
 
 
 def main():
@@ -21,16 +23,19 @@ def main():
     # daemon=True means the thread stops automatically when we press Ctrl+C.
     threading.Thread(target=run_udp_server, args=(stats, "0.0.0.0", UDP_PORT),
                      daemon=True).start()
+    threading.Thread(target=run_tcp_server, args=(stats, "0.0.0.0", TCP_PORT),
+                     daemon=True).start()
 
     # Temporary: print stats every 2 seconds (the dashboard replaces this).
     try:
         while True:
             time.sleep(2)
             for c in stats.snapshot()["clients"]:
-                u = c["udp"]
-                print(f"[STATS] {c['name']:<8} UDP latency={u['latency_ms']} ms "
-                      f"jitter={u['jitter_ms']} ms loss={u['loss_percent']}% "
-                      f"received={u['received']}")
+                for proto in ("udp", "tcp"):
+                    s = c[proto]
+                    print(f"[STATS] {c['name']:<8} {proto.upper()} latency={s['latency_ms']} ms "
+                          f"jitter={s['jitter_ms']} ms loss={s['loss_percent']}% "
+                          f"received={s['received']} out_of_order={s['out_of_order']}")
     except KeyboardInterrupt:
         print("\nServer stopped.")
 

@@ -98,6 +98,7 @@ class ClientInfo:
     def __init__(self, name, address):
         self.name = name
         self.address = address         # IP address of the client
+        self.session = None            # random id of the current client run
         self.last_seen = time.time()
         self.udp = ProtocolStats()
         self.tcp = ProtocolStats()
@@ -120,13 +121,22 @@ class Stats:
         self.history = deque(maxlen=HISTORY_LENGTH)  # graph points
         self.started = time.time()
 
-    def get_client(self, name, address):
+    def get_client(self, name, address, session=None):
         """Find a client by name, or create it the first time we see it.
-        Call this only while holding self.lock."""
+        Call this only while holding self.lock.
+
+        `session` is a random number the client picks when it starts.
+        If a client is restarted with the same name, its sequence numbers
+        start again at 1, so we throw away the old stats and start fresh."""
         client = self.clients.get(name)
+        if client is not None and session is not None and client.session is not None \
+                and client.session != session:
+            client = None   # same name, new run of the client: reset
         if client is None:
             client = ClientInfo(name, address)
             self.clients[name] = client
+        if session is not None:
+            client.session = session
         client.address = address
         client.last_seen = time.time()
         return client

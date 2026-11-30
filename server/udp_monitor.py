@@ -52,7 +52,7 @@ def handle_packet(sock, stats, data, address):
         return
 
     with stats.lock:
-        client = stats.get_client(name, address[0])
+        client = stats.get_client(name, address[0], packet.get("session"))
         client.udp.bytes_received += len(data)
         client.udp.record_heartbeat(seq)
         if packet.get("last_rtt") is not None:
