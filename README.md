@@ -141,8 +141,8 @@ Requires **Python 3.9+**. The dashboard loads Chart.js from a CDN, so the comput
 running the browser needs internet access.
 
 ```bash
-git clone https://github.com/<your-username>/netpulse.git
-cd netpulse
+git clone https://github.com/WonderBoy919/Project-for-Computer-Network.git
+cd Project-for-Computer-Network
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
